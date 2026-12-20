@@ -530,7 +530,7 @@ export default function App() {
   }, []);
 
   return (
-    <div className="relative min-h-screen bg-[#060911] text-slate-100 flex flex-col">
+    <div className="relative min-h-screen overflow-x-clip bg-[#060911] text-slate-100 flex flex-col">
       <AmbientBackdrop />
 
       <div className="relative z-10 flex min-h-screen flex-col">

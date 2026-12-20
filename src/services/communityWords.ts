@@ -515,21 +515,25 @@ function parseWordErrorReportsSnapshot(
   const items: WordErrorReport[] = [];
   for (const snap of snapshot.docs) {
     const data = snap.data();
-    if (
-      typeof data.wordId !== 'string' ||
-      typeof data.wordWithGap !== 'string' ||
-      typeof data.fullWord !== 'string' ||
-      typeof data.reason !== 'string'
-    ) {
+    const rawWordId = typeof data.wordId === 'string' ? data.wordId.trim() : '';
+    const rawGap =
+      typeof data.wordWithGap === 'string' ? data.wordWithGap.trim() : '';
+    const rawFull =
+      typeof data.fullWord === 'string' ? data.fullWord.trim() : '';
+    const rawReason =
+      typeof data.reason === 'string' ? data.reason.trim() : '';
+    if (!rawWordId && !rawGap && !rawFull) {
       continue;
     }
+    const safeFull = rawFull || rawGap || rawWordId;
+    const safeGap = rawGap || rawFull || rawWordId;
     items.push({
       id: snap.id,
-      wordId: data.wordId,
-      wordWithGap: data.wordWithGap,
-      fullWord: data.fullWord,
+      wordId: rawWordId || snap.id,
+      wordWithGap: safeGap,
+      fullWord: safeFull,
       egeTask: normalizeEgeTask(data.egeTask),
-      reason: data.reason,
+      reason: rawReason || 'Неточность в карточке слова',
       status: normalizeReportStatus(data.status),
       createdAtMs: timestampToMs(data.createdAt),
       updatedAtMs: timestampToMs(data.updatedAt),

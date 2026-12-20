@@ -25,13 +25,13 @@ export const TopBar: React.FC<TopBarProps> = ({
   ];
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-800/70 bg-[#070A11]/75 backdrop-blur-xl">
-      <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3.5 sm:gap-8 sm:px-6">
-        {/* Zone 1: Single-line brand wordmark (1 click -> practice, 4 clicks -> admin PIN) */}
+    <header className="sticky top-0 z-40 border-b border-slate-800/70 bg-[#070A11]/85 backdrop-blur-xl">
+      <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3 sm:gap-8 sm:px-6">
+        {/* Zone 1: Single-line brand wordmark (1 click -> practice, 4 clicks -> admin auth) */}
         <button
           type="button"
           onClick={onBrandClick}
-          className="font-display text-lg font-bold tracking-tight text-slate-50 transition-colors hover:text-sky-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sky-400 whitespace-nowrap shrink-0 cursor-pointer select-none"
+          className="font-display inline-flex min-h-[40px] items-center px-1 text-lg font-bold tracking-tight text-slate-50 transition-colors hover:text-sky-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sky-400 whitespace-nowrap shrink-0 cursor-pointer select-none touch-manipulation"
         >
           Орфографика
         </button>
@@ -39,7 +39,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         {/* Zone 2: Clean single-line text nav links */}
         <nav
           aria-label="Основная навигация"
-          className="hidden md:flex items-center gap-7 text-sm font-medium"
+          className="hidden md:flex items-center gap-4 text-sm font-medium"
         >
           {navItems.map((item) => {
             const isActive = activeView === item.id;
@@ -48,9 +48,9 @@ export const TopBar: React.FC<TopBarProps> = ({
                 key={item.id}
                 type="button"
                 onClick={() => onNavigate(item.id)}
-                className={`relative py-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sky-400 ${
+                className={`relative inline-flex min-h-[40px] items-center px-3 py-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sky-400 ${
                   isActive
-                    ? 'text-slate-50 after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:bg-sky-400'
+                    ? 'text-slate-50 after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:bg-sky-400'
                     : 'text-slate-400 hover:text-slate-100'
                 }`}
               >
@@ -65,7 +65,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('add')}
-            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400 ${
+            className={`inline-flex min-h-[40px] items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400 ${
               activeView === 'add'
                 ? 'bg-sky-400 text-slate-950'
                 : 'bg-sky-500/15 text-sky-300 border border-sky-400/30 hover:bg-sky-500/25'
@@ -77,10 +77,10 @@ export const TopBar: React.FC<TopBarProps> = ({
         </div>
       </div>
 
-      {/* Compact mobile navigation row */}
+      {/* Full-width mobile navigation row with generous 44px tap targets */}
       <nav
         aria-label="Мобильная навигация"
-        className="flex md:hidden items-center justify-center gap-6 border-t border-slate-800/60 px-4 py-2 text-xs font-medium"
+        className="grid md:hidden grid-cols-3 gap-1.5 border-t border-slate-800/60 px-3 py-1.5 text-xs font-medium"
       >
         {navItems.map((item) => {
           const isActive = activeView === item.id;
@@ -89,10 +89,11 @@ export const TopBar: React.FC<TopBarProps> = ({
               key={item.id}
               type="button"
               onClick={() => onNavigate(item.id)}
-              className={`py-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              aria-current={isActive ? 'page' : undefined}
+              className={`inline-flex min-h-[44px] w-full items-center justify-center rounded-xl px-2 py-2.5 text-center leading-tight transition-colors whitespace-nowrap cursor-pointer select-none touch-manipulation ${
                 isActive
-                  ? 'text-sky-300 font-semibold'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'border border-sky-400/30 bg-sky-500/15 text-sky-300 font-semibold'
+                  : 'border border-transparent text-slate-300 active:bg-slate-800/70'
               }`}
             >
               {item.label}

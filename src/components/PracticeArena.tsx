@@ -1494,7 +1494,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
                   <button
                     type="button"
                     onClick={handleToggleReport}
-                    className="inline-flex items-center gap-1 text-[11px] text-slate-500 transition-colors hover:text-rose-300 cursor-pointer"
+                    className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2 py-1.5 text-[11px] text-slate-500 transition-colors hover:text-rose-300 cursor-pointer touch-manipulation"
                   >
                     <Flag className="h-3 w-3" aria-hidden="true" />
                     <span>Сообщить об ошибке</span>

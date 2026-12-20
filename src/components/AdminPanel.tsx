@@ -88,8 +88,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [catalogSearch, setCatalogSearch] = useState('');
   const [catalogTaskFilter, setCatalogTaskFilter] = useState<'all' | EgeTask>('all');
+  const CATALOG_PAGE_SIZE = 40;
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const [catalogVisibleCount, setCatalogVisibleCount] = useState(CATALOG_PAGE_SIZE);
 
   const handleManualRefresh = async () => {
     if (!onRefresh || isRefreshing) return;
@@ -114,10 +116,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     [communityWords]
   );
 
-  const openReportsCount = useMemo(
-    () => errorReports.filter((r) => r.status === 'open').length,
+  const openReports = useMemo(
+    () => errorReports.filter((r) => r.status === 'open'),
     [errorReports]
   );
+  const openReportsCount = openReports.length;
 
   const handleToggleReportStatus = async (report: WordErrorReport) => {
     setBusyId(report.id);
@@ -191,6 +194,16 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       );
     });
   }, [allGlobalWords, catalogSearch, catalogTaskFilter]);
+
+  useEffect(() => {
+    setCatalogVisibleCount(CATALOG_PAGE_SIZE);
+  }, [catalogSearch, catalogTaskFilter]);
+
+  const visibleCatalog = useMemo(
+    () => filteredCatalog.slice(0, catalogVisibleCount),
+    [filteredCatalog, catalogVisibleCount]
+  );
+  const catalogRemaining = Math.max(0, filteredCatalog.length - visibleCatalog.length);
 
   const switchTab = (nextTab: AdminTab) => {
     setTab(nextTab);
@@ -848,18 +861,18 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         </div>
       )}
 
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div
           role="tablist"
           aria-label="Разделы администрирования"
-          className="inline-flex items-center gap-1 rounded-xl border border-slate-800/80 bg-[#101622]/85 p-1 backdrop-blur-md"
+          className="flex w-full flex-wrap items-center gap-1 rounded-xl border border-slate-800/80 bg-[#101622]/85 p-1 backdrop-blur-md sm:inline-flex sm:w-auto"
         >
           <button
             type="button"
             role="tab"
             aria-selected={tab === 'submissions'}
             onClick={() => switchTab('submissions')}
-            className={`rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`min-h-[40px] flex-1 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap sm:flex-none sm:px-3.5 cursor-pointer touch-manipulation ${
               tab === 'submissions'
                 ? 'bg-slate-800 text-slate-50'
                 : 'text-slate-400 hover:text-slate-200'
@@ -872,7 +885,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             role="tab"
             aria-selected={tab === 'catalog'}
             onClick={() => switchTab('catalog')}
-            className={`rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`min-h-[40px] flex-1 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap sm:flex-none sm:px-3.5 cursor-pointer touch-manipulation ${
               tab === 'catalog'
                 ? 'bg-slate-800 text-slate-50'
                 : 'text-slate-400 hover:text-slate-200'
@@ -885,13 +898,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             role="tab"
             aria-selected={tab === 'reports'}
             onClick={() => switchTab('reports')}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap sm:flex-none sm:px-3.5 cursor-pointer touch-manipulation ${
               tab === 'reports'
                 ? 'bg-slate-800 text-slate-50'
-                : 'text-slate-400 hover:text-slate-200'
+                : openReportsCount > 0
+                  ? 'bg-rose-500/10 text-rose-200 hover:bg-rose-500/20'
+                  : 'text-slate-400 hover:text-slate-200'
             }`}
           >
-            <Flag className="h-3 w-3" aria-hidden="true" />
+            <Flag className="h-3 w-3 shrink-0" aria-hidden="true" />
             <span>Ошибки ({openReportsCount})</span>
           </button>
         </div>
@@ -900,6 +915,35 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           <p className="text-xs font-medium text-emerald-300">{actionNotice}</p>
         )}
       </div>
+
+      {openReportsCount > 0 && tab !== 'reports' && (
+        <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-rose-500/35 bg-rose-500/10 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-2.5 text-xs text-rose-100">
+            <Flag className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" aria-hidden="true" />
+            <div className="leading-relaxed">
+              <span className="font-semibold">
+                Жалобы на слова ({openReportsCount}):
+              </span>{' '}
+              <span>
+                {openReports
+                  .slice(0, 5)
+                  .map((r) => `«${r.fullWord || r.wordWithGap || r.wordId}»`)
+                  .join(', ')}
+                {openReports.length > 5
+                  ? ` и ещё ${openReports.length - 5}`
+                  : ''}
+              </span>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => switchTab('reports')}
+            className="inline-flex min-h-[36px] shrink-0 items-center justify-center rounded-lg bg-rose-500/85 px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-rose-400 cursor-pointer touch-manipulation"
+          >
+            Открыть
+          </button>
+        </div>
+      )}
 
       {tab === 'submissions' ? (
         <div className="mt-6 overflow-hidden rounded-2xl border border-slate-800/80 bg-[#101622]/85 backdrop-blur-xl shadow-[0_24px_60px_-15px_rgba(0,0,0,0.7)]">
@@ -1132,7 +1176,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               </div>
             ) : (
               <div className="divide-y divide-slate-800/80">
-                {filteredCatalog.map((word) => {
+                {visibleCatalog.map((word) => {
                   const isEditing =
                     editing?.id === word.id && editing.source === 'catalog';
                   const isStress = word.egeTask === 4;
@@ -1267,6 +1311,23 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 })}
               </div>
             )}
+
+            {catalogRemaining > 0 && (
+              <div className="flex flex-col items-center gap-2 border-t border-slate-800/80 px-5 py-4">
+                <p className="text-xs text-slate-400">
+                  Показано {visibleCatalog.length} из {filteredCatalog.length} слов
+                </p>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCatalogVisibleCount((prev) => prev + CATALOG_PAGE_SIZE)
+                  }
+                  className="inline-flex min-h-[40px] items-center justify-center rounded-xl border border-slate-700 bg-[#0B0F17] px-5 py-2 text-xs font-semibold text-sky-300 transition-colors hover:border-sky-400/50 cursor-pointer touch-manipulation"
+                >
+                  Показать ещё {Math.min(CATALOG_PAGE_SIZE, catalogRemaining)} (осталось {catalogRemaining})
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -1281,6 +1342,20 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             errorReports.map((report) => {
               const isBusy = busyId === report.id;
               const isOpen = report.status === 'open';
+              const displayWord =
+                report.fullWord?.trim() || report.wordWithGap?.trim() || report.wordId;
+              const showGapVariant =
+                Boolean(report.wordWithGap?.trim()) &&
+                report.wordWithGap.trim() !== displayWord;
+              const matchedWord =
+                allGlobalWords.find((w) => w.id === report.wordId) ??
+                allGlobalWords.find(
+                  (w) =>
+                    w.fullWord.toLowerCase() === displayWord.toLowerCase() &&
+                    (w.egeTask ?? 9) === report.egeTask
+                );
+              const correctAnswer =
+                matchedWord && matchedWord.options[matchedWord.correctOptionIndex];
               const dateStr = report.createdAtMs
                 ? new Date(report.createdAtMs).toLocaleString('ru-RU', {
                     day: '2-digit',
@@ -1294,15 +1369,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   key={report.id}
                   className={`rounded-2xl border px-4 py-4 sm:px-5 ${
                     isOpen
-                      ? 'border-rose-500/35 bg-[#101622]/85'
+                      ? 'border-rose-500/35 bg-[#101622]/90'
                       : 'border-slate-800/70 bg-[#0D121C]/75 opacity-80'
                   }`}
                 >
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                    <div className="min-w-0">
+                  <div className="flex flex-col gap-3.5 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2 text-xs">
                         <span className="font-mono-num rounded-md bg-slate-800/90 px-2 py-0.5 text-slate-200">
-                          № {report.egeTask}
+                          Задание № {report.egeTask}
                         </span>
                         <span
                           className={`rounded-md px-2 py-0.5 font-medium ${
@@ -1317,15 +1392,47 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                           <span className="text-slate-500">{dateStr}</span>
                         )}
                       </div>
-                      <div className="mt-2 flex flex-wrap items-baseline gap-2">
-                        <span className="font-display text-lg font-semibold text-slate-100">
-                          {report.fullWord}
-                        </span>
-                        <span className="text-xs text-slate-400">
-                          ({report.wordWithGap})
-                        </span>
+
+                      <div className="mt-2.5 rounded-xl border border-slate-800/90 bg-[#070A11]/75 px-3.5 py-2.5">
+                        <p className="text-[11px] font-medium text-slate-400">
+                          Слово с ошибкой
+                        </p>
+                        <div className="mt-0.5 flex flex-wrap items-baseline gap-2">
+                          <span className="font-display text-xl font-bold text-slate-50 break-words">
+                            {report.egeTask === 4 ? (
+                              <BoldVowelsText
+                                text={displayWord}
+                                targetStart={findStressIndex(displayWord)}
+                                targetLength={1}
+                                targetTone="correct"
+                              />
+                            ) : (
+                              displayWord
+                            )}
+                          </span>
+                          {showGapVariant && (
+                            <span className="text-xs text-sky-300">
+                              в карточке: {report.wordWithGap}
+                            </span>
+                          )}
+                          {matchedWord?.parenthetical && (
+                            <span className="text-xs text-slate-400">
+                              ({matchedWord.parenthetical})
+                            </span>
+                          )}
+                        </div>
+                        {correctAnswer && (
+                          <p className="mt-1 text-xs text-slate-400">
+                            Текущий ответ в базе:{' '}
+                            <span className="font-semibold text-emerald-300">
+                              {correctAnswer}
+                            </span>
+                          </p>
+                        )}
                       </div>
-                      <p className="mt-1.5 text-sm leading-relaxed text-slate-300">
+
+                      <p className="mt-2.5 text-sm leading-relaxed text-slate-200">
+                        <span className="text-slate-400">Причина: </span>
                         {report.reason}
                       </p>
                     </div>
@@ -1335,7 +1442,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         type="button"
                         disabled={isBusy}
                         onClick={() => handleOpenWordFromReport(report)}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-sky-500 px-3 py-1.5 text-xs font-semibold text-slate-950 transition-colors hover:bg-sky-400 cursor-pointer disabled:opacity-50"
+                        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-sky-500 px-3.5 py-2 text-xs font-semibold text-slate-950 transition-colors hover:bg-sky-400 cursor-pointer touch-manipulation disabled:opacity-50"
                       >
                         <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Исправить слово</span>
@@ -1344,7 +1451,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         type="button"
                         disabled={isBusy}
                         onClick={() => void handleToggleReportStatus(report)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#0B0F17] px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-emerald-400/50 cursor-pointer disabled:opacity-50"
+                        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-700 bg-[#0B0F17] px-3.5 py-2 text-xs font-medium text-slate-200 transition-colors hover:border-emerald-400/50 cursor-pointer touch-manipulation disabled:opacity-50"
                       >
                         <Check className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>{isOpen ? 'Готово' : 'Открыть'}</span>
@@ -1354,7 +1461,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         disabled={isBusy}
                         onClick={() => void handleDeleteReport(report)}
                         title="Удалить сообщение"
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-[#0B0F17] px-2.5 py-1.5 text-xs text-rose-400 transition-colors hover:border-rose-500/40 hover:bg-rose-500/10 cursor-pointer disabled:opacity-50"
+                        aria-label="Удалить сообщение об ошибке"
+                        className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg border border-slate-800 bg-[#0B0F17] px-2.5 py-2 text-xs text-rose-400 transition-colors hover:border-rose-500/40 hover:bg-rose-500/10 cursor-pointer touch-manipulation disabled:opacity-50"
                       >
                         <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>

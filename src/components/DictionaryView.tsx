@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   Eye,
@@ -63,7 +63,10 @@ export const DictionaryView: React.FC<DictionaryViewProps> = ({
   const [taskFilter, setTaskFilter] = useState<DictionaryTaskFilter>('all');
   const [editingDraft, setEditingDraft] = useState<EditDraft | null>(null);
   const [editError, setEditError] = useState<string | null>(null);
+  const PAGE_SIZE = 40;
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
   const sourceList = activeTab === 'active' ? words : hiddenWords;
 
@@ -84,6 +87,32 @@ export const DictionaryView: React.FC<DictionaryViewProps> = ({
       );
     });
   }, [sourceList, search, scopeFilter, taskFilter, activeTab]);
+
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [search, scopeFilter, taskFilter, activeTab]);
+
+  const visibleWords = useMemo(
+    () => filteredWords.slice(0, visibleCount),
+    [filteredWords, visibleCount]
+  );
+
+  const remainingCount = Math.max(0, filteredWords.length - visibleWords.length);
+
+  useEffect(() => {
+    const sentinel = loadMoreRef.current;
+    if (!sentinel || remainingCount <= 0) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisibleCount((prev) => prev + PAGE_SIZE);
+        }
+      },
+      { rootMargin: '400px 0px' }
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [remainingCount]);
 
   const taskFilterButtons: { value: DictionaryTaskFilter; label: string }[] = [
     { value: 'all', label: 'Все задания' },
@@ -448,7 +477,7 @@ export const DictionaryView: React.FC<DictionaryViewProps> = ({
           </div>
         ) : (
           <div className="divide-y divide-slate-800/80">
-            {filteredWords.map((word) => {
+            {visibleWords.map((word) => {
               const isEditing = editingDraft?.id === word.id;
               const isConfirmingDelete = confirmDeleteId === word.id;
               const isStressWord = word.egeTask === 4;
@@ -804,6 +833,24 @@ export const DictionaryView: React.FC<DictionaryViewProps> = ({
                 </article>
               );
             })}
+          </div>
+        )}
+
+        {remainingCount > 0 && (
+          <div
+            ref={loadMoreRef}
+            className="flex flex-col items-center gap-2 border-t border-slate-800/80 px-5 py-5"
+          >
+            <p className="text-xs text-slate-400">
+              Показано {visibleWords.length} из {filteredWords.length} слов
+            </p>
+            <button
+              type="button"
+              onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
+              className="inline-flex min-h-[40px] items-center justify-center rounded-xl border border-slate-700 bg-[#0B0F17] px-5 py-2 text-xs font-semibold text-sky-300 transition-colors hover:border-sky-400/50 hover:text-sky-200 cursor-pointer touch-manipulation"
+            >
+              Показать ещё {Math.min(PAGE_SIZE, remainingCount)} (осталось {remainingCount})
+            </button>
           </div>
         )}
       </div>
