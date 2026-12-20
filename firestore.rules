@@ -1,0 +1,435 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return request.auth != null &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email is string &&
+        (
+          request.auth.token.email.lower() == 'l.zoroglyan@gmail.com' ||
+          request.auth.token.email.lower() == 'testpochta2278@gmail.com'
+        );
+    }
+
+    function isValidTask(task) {
+      return task is int && (task == 4 || task == 9 || task == 10 || task == 11 || task == 12 || task == 13 || task == 14 || task == 15);
+    }
+
+    function isValidSubTopic(subTopic) {
+      return subTopic is string && (subTopic == 'dictionary' || subTopic == 'pre_pri' || subTopic == 'before_nn');
+    }
+
+    function isValidStatus(status) {
+      return status is string && (status == 'pending' || status == 'approved_hidden' || status == 'published');
+    }
+
+    function isValidOptionItem(item) {
+      return item is string && item.size() >= 1 && item.size() <= 100;
+    }
+
+    function isValidOptions(options) {
+      return options is list &&
+        options.size() >= 1 &&
+        options.size() <= 4 &&
+        isValidOptionItem(options[0]) &&
+        (options.size() < 2 || isValidOptionItem(options[1])) &&
+        (options.size() < 3 || isValidOptionItem(options[2])) &&
+        (options.size() < 4 || isValidOptionItem(options[3]));
+    }
+
+    function isValidCommunityWord(data) {
+      return data.keys().hasAll([
+          'wordWithGap',
+          'fullWord',
+          'options',
+          'correctOptionIndex',
+          'egeTask',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'wordWithGap',
+          'fullWord',
+          'parenthetical',
+          'options',
+          'correctOptionIndex',
+          'egeTask',
+          'subTopic',
+          'checkWord',
+          'rule',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.wordWithGap is string &&
+        data.wordWithGap.size() >= 1 &&
+        data.wordWithGap.size() <= 100 &&
+        data.fullWord is string &&
+        data.fullWord.size() >= 1 &&
+        data.fullWord.size() <= 100 &&
+        (!('parenthetical' in data) || (data.parenthetical is string && data.parenthetical.size() <= 120)) &&
+        isValidOptions(data.options) &&
+        data.correctOptionIndex is int &&
+        data.correctOptionIndex >= 0 &&
+        data.correctOptionIndex < data.options.size() &&
+        isValidTask(data.egeTask) &&
+        (!('subTopic' in data) || isValidSubTopic(data.subTopic)) &&
+        (!('checkWord' in data) || (data.checkWord is string && data.checkWord.size() <= 200)) &&
+        (!('rule' in data) || (data.rule is string && data.rule.size() <= 1000)) &&
+        isValidStatus(data.status) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidGlobalDeletedWord(data, docId) {
+      return data.keys().hasAll(['wordId', 'fullWord', 'egeTask', 'deletedAt']) &&
+        data.keys().hasOnly(['wordId', 'fullWord', 'egeTask', 'deletedAt']) &&
+        isValidId(data.wordId) &&
+        data.wordId == docId &&
+        data.fullWord is string &&
+        data.fullWord.size() >= 1 &&
+        data.fullWord.size() <= 120 &&
+        isValidTask(data.egeTask) &&
+        data.deletedAt is timestamp;
+    }
+
+    function isValidGlobalWordOverride(data, docId) {
+      return data.keys().hasAll([
+          'wordId',
+          'wordWithGap',
+          'fullWord',
+          'options',
+          'correctOptionIndex',
+          'egeTask',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'wordId',
+          'wordWithGap',
+          'fullWord',
+          'parenthetical',
+          'options',
+          'correctOptionIndex',
+          'egeTask',
+          'subTopic',
+          'checkWord',
+          'rule',
+          'updatedAt'
+        ]) &&
+        isValidId(data.wordId) &&
+        data.wordId == docId &&
+        data.wordWithGap is string &&
+        data.wordWithGap.size() >= 1 &&
+        data.wordWithGap.size() <= 100 &&
+        data.fullWord is string &&
+        data.fullWord.size() >= 1 &&
+        data.fullWord.size() <= 100 &&
+        (!('parenthetical' in data) || (data.parenthetical is string && data.parenthetical.size() <= 120)) &&
+        isValidOptions(data.options) &&
+        data.correctOptionIndex is int &&
+        data.correctOptionIndex >= 0 &&
+        data.correctOptionIndex < data.options.size() &&
+        isValidTask(data.egeTask) &&
+        (!('subTopic' in data) || isValidSubTopic(data.subTopic)) &&
+        (!('checkWord' in data) || (data.checkWord is string && data.checkWord.size() <= 200)) &&
+        (!('rule' in data) || (data.rule is string && data.rule.size() <= 1000)) &&
+        data.updatedAt is timestamp;
+    }
+
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+    }
+
+    match /communityWords/{wordId} {
+      allow get: if isValidId(wordId) && (isAdmin() || existing().status == 'published');
+      allow list: if isAdmin() || existing().status == 'published';
+      allow create: if isValidId(wordId) &&
+        isValidCommunityWord(incoming()) &&
+        incoming().status == 'pending' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(wordId) &&
+        isValidCommunityWord(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'wordWithGap',
+          'fullWord',
+          'parenthetical',
+          'options',
+          'correctOptionIndex',
+          'egeTask',
+          'subTopic',
+          'checkWord',
+          'rule',
+          'status',
+          'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(wordId);
+    }
+
+    match /globalDeletedWords/{wordId} {
+      allow get: if isValidId(wordId);
+      allow list: if request.time != null;
+      allow create: if isAdmin() &&
+        isValidId(wordId) &&
+        isValidGlobalDeletedWord(incoming(), wordId) &&
+        incoming().deletedAt == request.time;
+      allow delete: if isAdmin() && isValidId(wordId);
+    }
+
+    function isValidEssayTextItem(item, maxLen) {
+      return item is string && item.size() >= 1 && item.size() <= maxLen;
+    }
+
+    function isValidAuthorDistractors(listVal) {
+      return listVal is list &&
+        listVal.size() >= 1 &&
+        listVal.size() <= 3 &&
+        isValidEssayTextItem(listVal[0], 120) &&
+        (listVal.size() < 2 || isValidEssayTextItem(listVal[1], 120)) &&
+        (listVal.size() < 3 || isValidEssayTextItem(listVal[2], 120));
+    }
+
+    function isValidHeroKeys(listVal) {
+      return listVal is list &&
+        listVal.size() >= 1 &&
+        listVal.size() <= 8 &&
+        isValidEssayTextItem(listVal[0], 160) &&
+        (listVal.size() < 2 || isValidEssayTextItem(listVal[1], 160)) &&
+        (listVal.size() < 3 || isValidEssayTextItem(listVal[2], 160)) &&
+        (listVal.size() < 4 || isValidEssayTextItem(listVal[3], 160)) &&
+        (listVal.size() < 5 || isValidEssayTextItem(listVal[4], 160)) &&
+        (listVal.size() < 6 || isValidEssayTextItem(listVal[5], 160)) &&
+        (listVal.size() < 7 || isValidEssayTextItem(listVal[6], 160)) &&
+        (listVal.size() < 8 || isValidEssayTextItem(listVal[7], 160));
+    }
+
+    function isValidCommunityEssayWork(data) {
+      return data.keys().hasAll([
+          'title',
+          'author',
+          'authorDistractors',
+          'mainHeroesDisplay',
+          'heroKeys',
+          'plotSummary',
+          'takeaway',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title',
+          'author',
+          'authorDistractors',
+          'mainHeroesDisplay',
+          'heroKeys',
+          'plotSummary',
+          'takeaway',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidEssayTextItem(data.title, 140) &&
+        isValidEssayTextItem(data.author, 120) &&
+        isValidAuthorDistractors(data.authorDistractors) &&
+        isValidEssayTextItem(data.mainHeroesDisplay, 240) &&
+        isValidHeroKeys(data.heroKeys) &&
+        isValidEssayTextItem(data.plotSummary, 600) &&
+        isValidEssayTextItem(data.takeaway, 400) &&
+        isValidStatus(data.status) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidGlobalDeletedEssayWork(data, docId) {
+      return data.keys().hasAll(['workId', 'title', 'author', 'deletedAt']) &&
+        data.keys().hasOnly(['workId', 'title', 'author', 'deletedAt']) &&
+        isValidId(data.workId) &&
+        data.workId == docId &&
+        isValidEssayTextItem(data.title, 140) &&
+        isValidEssayTextItem(data.author, 120) &&
+        data.deletedAt is timestamp;
+    }
+
+    function isValidGlobalEssayOverride(data, docId) {
+      return data.keys().hasAll([
+          'workId',
+          'title',
+          'author',
+          'authorDistractors',
+          'mainHeroesDisplay',
+          'heroKeys',
+          'plotSummary',
+          'takeaway',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'workId',
+          'title',
+          'author',
+          'authorDistractors',
+          'mainHeroesDisplay',
+          'heroKeys',
+          'plotSummary',
+          'takeaway',
+          'updatedAt'
+        ]) &&
+        isValidId(data.workId) &&
+        data.workId == docId &&
+        isValidEssayTextItem(data.title, 140) &&
+        isValidEssayTextItem(data.author, 120) &&
+        isValidAuthorDistractors(data.authorDistractors) &&
+        isValidEssayTextItem(data.mainHeroesDisplay, 240) &&
+        isValidHeroKeys(data.heroKeys) &&
+        isValidEssayTextItem(data.plotSummary, 600) &&
+        isValidEssayTextItem(data.takeaway, 400) &&
+        data.updatedAt is timestamp;
+    }
+
+    match /globalWordOverrides/{wordId} {
+      allow get: if isValidId(wordId);
+      allow list: if request.time != null;
+      allow create: if isAdmin() &&
+        isValidId(wordId) &&
+        isValidGlobalWordOverride(incoming(), wordId) &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(wordId) &&
+        isValidGlobalWordOverride(incoming(), wordId) &&
+        incoming().wordId == existing().wordId &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(wordId);
+    }
+
+    match /communityEssayWorks/{workId} {
+      allow get: if isValidId(workId) && (isAdmin() || existing().status == 'published');
+      allow list: if isAdmin() || existing().status == 'published';
+      allow create: if isValidId(workId) &&
+        isValidCommunityEssayWork(incoming()) &&
+        incoming().status == 'pending' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(workId) &&
+        isValidCommunityEssayWork(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'author',
+          'authorDistractors',
+          'mainHeroesDisplay',
+          'heroKeys',
+          'plotSummary',
+          'takeaway',
+          'status',
+          'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(workId);
+    }
+
+    match /globalDeletedEssayWorks/{workId} {
+      allow get: if isValidId(workId);
+      allow list: if request.time != null;
+      allow create: if isAdmin() &&
+        isValidId(workId) &&
+        isValidGlobalDeletedEssayWork(incoming(), workId) &&
+        incoming().deletedAt == request.time;
+      allow delete: if isAdmin() && isValidId(workId);
+    }
+
+    function isValidReportStatus(status) {
+      return status is string && (status == 'open' || status == 'resolved');
+    }
+
+    function isValidWordErrorReport(data) {
+      return data.keys().hasAll([
+          'wordId',
+          'wordWithGap',
+          'fullWord',
+          'egeTask',
+          'reason',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'wordId',
+          'wordWithGap',
+          'fullWord',
+          'egeTask',
+          'reason',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.wordId) &&
+        data.wordWithGap is string &&
+        data.wordWithGap.size() >= 1 &&
+        data.wordWithGap.size() <= 100 &&
+        data.fullWord is string &&
+        data.fullWord.size() >= 1 &&
+        data.fullWord.size() <= 100 &&
+        isValidTask(data.egeTask) &&
+        data.reason is string &&
+        data.reason.size() >= 1 &&
+        data.reason.size() <= 400 &&
+        isValidReportStatus(data.status) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    match /globalEssayOverrides/{workId} {
+      allow get: if isValidId(workId);
+      allow list: if request.time != null;
+      allow create: if isAdmin() &&
+        isValidId(workId) &&
+        isValidGlobalEssayOverride(incoming(), workId) &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(workId) &&
+        isValidGlobalEssayOverride(incoming(), workId) &&
+        incoming().workId == existing().workId &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(workId);
+    }
+
+    match /wordErrorReports/{reportId} {
+      allow get: if isAdmin() && isValidId(reportId);
+      allow list: if isAdmin();
+      allow create: if isValidId(reportId) &&
+        isValidWordErrorReport(incoming()) &&
+        incoming().status == 'open' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(reportId) &&
+        isValidWordErrorReport(incoming()) &&
+        incoming().wordId == existing().wordId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(reportId);
+    }
+  }
+}

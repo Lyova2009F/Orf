@@ -1,0 +1,449 @@
+{
+  "entities": {
+    "CommunityWord": {
+      "title": "CommunityWord",
+      "description": "Слово, предложенное пользователем для всех, находящееся на модерации или опубликованное в общей базе.",
+      "type": "object",
+      "properties": {
+        "wordWithGap": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Шаблон слова с пропуском (_) или нейтральная форма для задания 4."
+        },
+        "fullWord": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Полное правильное написание слова."
+        },
+        "parenthetical": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Контекстное слово в скобках рядом со словом."
+        },
+        "options": {
+          "type": "array",
+          "description": "Варианты ответа (от 1 до 4 элементов)."
+        },
+        "correctOptionIndex": {
+          "type": "integer",
+          "description": "Индекс правильного варианта ответа (0..3)."
+        },
+        "egeTask": {
+          "type": "integer",
+          "enum": [4, 9, 10, 11, 12, 13, 14, 15],
+          "description": "Номер задания ЕГЭ."
+        },
+        "subTopic": {
+          "type": "string",
+          "enum": ["dictionary", "pre_pri", "before_nn"],
+          "description": "Уточнённая подтема для задания 9 (словарное), 10 (пре-/при-) или 12 (гласная перед Н/НН)."
+        },
+        "checkWord": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Проверочное или опорное слово."
+        },
+        "rule": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Правило и объяснение написания или ударения."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved_hidden", "published"],
+          "description": "Статус модерации: ждёт проверки, одобрено без публикации или опубликовано для всех."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Время отправки слова."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Время последнего изменения администратором."
+        }
+      },
+      "required": [
+        "wordWithGap",
+        "fullWord",
+        "options",
+        "correctOptionIndex",
+        "egeTask",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GlobalDeletedWord": {
+      "title": "GlobalDeletedWord",
+      "description": "Запись о слове, удалённом администратором из общей базы для всех пользователей.",
+      "type": "object",
+      "properties": {
+        "wordId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Идентификатор удалённого слова."
+        },
+        "fullWord": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Текст удалённого слова для отображения в списке удалённых."
+        },
+        "egeTask": {
+          "type": "integer",
+          "enum": [4, 9, 10, 11, 12, 13, 14, 15],
+          "description": "Номер задания ЕГЭ."
+        },
+        "deletedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Время глобального удаления."
+        }
+      },
+      "required": ["wordId", "fullWord", "egeTask", "deletedAt"]
+    },
+    "GlobalWordOverride": {
+      "title": "GlobalWordOverride",
+      "description": "Глобальная правка стандартного слова, внесённая администратором для всех пользователей.",
+      "type": "object",
+      "properties": {
+        "wordId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Идентификатор стандартного слова."
+        },
+        "wordWithGap": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Шаблон слова с пропуском (_) или нейтральная форма для задания 4."
+        },
+        "fullWord": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Полное правильное написание слова."
+        },
+        "parenthetical": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Контекстное слово в скобках рядом со словом."
+        },
+        "options": {
+          "type": "array",
+          "description": "Варианты ответа (от 1 до 4 элементов)."
+        },
+        "correctOptionIndex": {
+          "type": "integer",
+          "description": "Индекс правильного варианта ответа (0..3)."
+        },
+        "egeTask": {
+          "type": "integer",
+          "enum": [4, 9, 10, 11, 12, 13, 14, 15],
+          "description": "Номер задания ЕГЭ."
+        },
+        "subTopic": {
+          "type": "string",
+          "enum": ["dictionary", "pre_pri", "before_nn"],
+          "description": "Уточнённая подтема для задания 9 (словарное), 10 (пре-/при-) или 12 (гласная перед Н/НН)."
+        },
+        "checkWord": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Проверочное или опорное слово."
+        },
+        "rule": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Правило и объяснение написания или ударения."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Время последнего изменения администратором."
+        }
+      },
+      "required": [
+        "wordId",
+        "wordWithGap",
+        "fullWord",
+        "options",
+        "correctOptionIndex",
+        "egeTask",
+        "updatedAt"
+      ]
+    },
+    "CommunityEssayWork": {
+      "title": "CommunityEssayWork",
+      "description": "Произведение для итогового сочинения, предложенное пользователем для всех или опубликованное администратором.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Название произведения."
+        },
+        "author": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Правильный автор произведения."
+        },
+        "authorDistractors": {
+          "type": "array",
+          "description": "Варианты других авторов для теста (1–3 элемента)."
+        },
+        "mainHeroesDisplay": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240,
+          "description": "Эталонный список основных героев."
+        },
+        "heroKeys": {
+          "type": "array",
+          "description": "Группы ключевых имён героев (1–8 групп в строковом формате)."
+        },
+        "plotSummary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600,
+          "description": "Краткая последовательность событий."
+        },
+        "takeaway": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400,
+          "description": "Итог для итогового сочинения."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved_hidden", "published"],
+          "description": "Статус модерации."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Время отправки произведения."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Время последнего обновления."
+        }
+      },
+      "required": [
+        "title",
+        "author",
+        "authorDistractors",
+        "mainHeroesDisplay",
+        "heroKeys",
+        "plotSummary",
+        "takeaway",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GlobalDeletedEssayWork": {
+      "title": "GlobalDeletedEssayWork",
+      "description": "Произведение, удалённое администратором для всех пользователей.",
+      "type": "object",
+      "properties": {
+        "workId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Идентификатор удалённого произведения."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Название произведения."
+        },
+        "author": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Автор произведения."
+        },
+        "deletedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Время удаления."
+        }
+      },
+      "required": ["workId", "title", "author", "deletedAt"]
+    },
+    "GlobalEssayOverride": {
+      "title": "GlobalEssayOverride",
+      "description": "Глобальная правка встроенного произведения, внесённая администратором.",
+      "type": "object",
+      "properties": {
+        "workId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Идентификатор встроенного произведения."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Название произведения."
+        },
+        "author": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Автор произведения."
+        },
+        "authorDistractors": {
+          "type": "array",
+          "description": "Варианты других авторов (1–3 элемента)."
+        },
+        "mainHeroesDisplay": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240,
+          "description": "Эталонный список основных героев."
+        },
+        "heroKeys": {
+          "type": "array",
+          "description": "Группы ключевых имён героев (1–8 групп)."
+        },
+        "plotSummary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600,
+          "description": "Краткая последовательность событий."
+        },
+        "takeaway": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400,
+          "description": "Итог для итогового сочинения."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Время правки."
+        }
+      },
+      "required": [
+        "workId",
+        "title",
+        "author",
+        "authorDistractors",
+        "mainHeroesDisplay",
+        "heroKeys",
+        "plotSummary",
+        "takeaway",
+        "updatedAt"
+      ]
+    },
+    "WordErrorReport": {
+      "title": "WordErrorReport",
+      "description": "Сообщение пользователя об ошибке в карточке слова (ответ, правило, опечатка или номер задания).",
+      "type": "object",
+      "properties": {
+        "wordId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Идентификатор слова, в котором нашли ошибку."
+        },
+        "wordWithGap": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Шаблон слова с пропуском или без ударения."
+        },
+        "fullWord": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Полное написание слова на момент отправки."
+        },
+        "egeTask": {
+          "type": "integer",
+          "enum": [4, 9, 10, 11, 12, 13, 14, 15],
+          "description": "Номер задания ЕГЭ."
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400,
+          "description": "Причина и комментарий пользователя."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "resolved"],
+          "description": "Статус обработки: открыто или исправлено."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Время отправки сообщения."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Время последнего изменения статуса."
+        }
+      },
+      "required": [
+        "wordId",
+        "wordWithGap",
+        "fullWord",
+        "egeTask",
+        "reason",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/communityWords/{wordId}": {
+      "schema": { "$ref": "#/entities/CommunityWord" },
+      "description": "Коллекция предложенных пользователями и опубликованных общих слов."
+    },
+    "/globalDeletedWords/{wordId}": {
+      "schema": { "$ref": "#/entities/GlobalDeletedWord" },
+      "description": "Коллекция идентификаторов слов, удалённых администратором для всех."
+    },
+    "/globalWordOverrides/{wordId}": {
+      "schema": { "$ref": "#/entities/GlobalWordOverride" },
+      "description": "Коллекция глобальных правок стандартных слов, сделанных администратором для всех."
+    },
+    "/communityEssayWorks/{workId}": {
+      "schema": { "$ref": "#/entities/CommunityEssayWork" },
+      "description": "Коллекция произведений итогового сочинения, предложенных пользователями или опубликованных администратором."
+    },
+    "/globalDeletedEssayWorks/{workId}": {
+      "schema": { "$ref": "#/entities/GlobalDeletedEssayWork" },
+      "description": "Коллекция идентификаторов произведений, удалённых администратором для всех."
+    },
+    "/globalEssayOverrides/{workId}": {
+      "schema": { "$ref": "#/entities/GlobalEssayOverride" },
+      "description": "Коллекция глобальных правок встроенных произведений для всех."
+    },
+    "/wordErrorReports/{reportId}": {
+      "schema": { "$ref": "#/entities/WordErrorReport" },
+      "description": "Сообщения пользователей об ошибках в словах для администратора."
+    }
+  }
+}
